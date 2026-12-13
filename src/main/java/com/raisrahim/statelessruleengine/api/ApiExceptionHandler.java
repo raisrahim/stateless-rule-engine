@@ -3,8 +3,8 @@ package com.raisrahim.statelessruleengine.api;
 import com.raisrahim.statelessruleengine.api.dto.RuleRequest;
 import java.util.Map;
 import java.util.Objects;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
+@Slf4j
 public class ApiExceptionHandler {
-    private static final Logger logger = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Map<String, String>> handleApiException(ApiException exception) {
@@ -48,12 +48,12 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleUnexpected(Exception exception) {
-        logger.error("Unhandled API error", exception);
+        log.error("Unhandled API error", exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of("errorCode", "INTERNAL_ERROR", "message", "An unexpected error occurred"));
     }
 
     private void logClientError(HttpStatus status, String errorCode) {
-        logger.info("Handled client error: status={} errorCode={}", status.value(), errorCode);
+        log.info("Handled client error: status={} errorCode={}", status.value(), errorCode);
     }
 }
