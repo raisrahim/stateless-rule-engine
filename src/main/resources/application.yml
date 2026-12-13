@@ -13,7 +13,6 @@ spring:
   h2:
     console:
       enabled: true
-
-server:
-  error:
-    include-message: never
+  web:
+    error:
+      include-message: never
