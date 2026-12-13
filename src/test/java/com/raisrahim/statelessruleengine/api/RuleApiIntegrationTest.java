@@ -47,10 +47,11 @@ class RuleApiIntegrationTest {
                 .andExpect(jsonPath("$.ruleCode", is("ACCESS")))
                 .andExpect(jsonPath("$.missingValuePolicy", is("FAIL_CLOSED")));
 
-        mockMvc.perform(post("/api/v1/rules/ACCESS/evaluations")
+        mockMvc.perform(post("/api/v1/evaluations")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "ruleCode": "ACCESS",
                                   "facts": {
                                     "user": {
                                       "active": true,
@@ -112,15 +113,15 @@ class RuleApiIntegrationTest {
                                 """))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/v1/rules/OPEN_POLICY/evaluations")
+        mockMvc.perform(post("/api/v1/evaluations")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"facts\":{}}"))
+                        .content("{\"ruleCode\":\"OPEN_POLICY\",\"facts\":{}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result", is(true)));
 
-        mockMvc.perform(post("/api/v1/rules/OPEN_POLICY/evaluations")
+        mockMvc.perform(post("/api/v1/evaluations")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"facts\":{\"age\":\"21\"}}"))
+                        .content("{\"ruleCode\":\"OPEN_POLICY\",\"facts\":{\"age\":\"21\"}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result", is(false)));
     }
@@ -141,9 +142,9 @@ class RuleApiIntegrationTest {
                                     """.formatted(payload)))
                     .andExpect(status().isOk());
 
-            mockMvc.perform(post("/api/v1/rules/SPEL_PAYLOAD/evaluations")
+            mockMvc.perform(post("/api/v1/evaluations")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"facts\":{\"value\":\"executed\"}}"))
+                            .content("{\"ruleCode\":\"SPEL_PAYLOAD\",\"facts\":{\"value\":\"executed\"}}"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.result", is(false)));
 
@@ -175,9 +176,9 @@ class RuleApiIntegrationTest {
                                 """))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/v1/rules/ELIGIBILITY/evaluations")
+        mockMvc.perform(post("/api/v1/evaluations")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"facts\":{\"user.age\":21.0,\"user.role\":\"ENGINEER\"}}"))
+                        .content("{\"ruleCode\":\"ELIGIBILITY\",\"facts\":{\"user.age\":21.0,\"user.role\":\"ENGINEER\"}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result", is(true)));
     }
@@ -190,6 +191,12 @@ class RuleApiIntegrationTest {
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.errorCode", is("RULE_VALIDATION_FAILED")));
 
+        mockMvc.perform(post("/api/v1/evaluations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"facts\":{}}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode", is("INVALID_REQUEST")));
+
         mockMvc.perform(put("/api/v1/rules/VALIDATION")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -197,9 +204,9 @@ class RuleApiIntegrationTest {
                                  "operator":"EQUALS","value":true}}
                                 """))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/api/v1/rules/VALIDATION/evaluations")
+        mockMvc.perform(post("/api/v1/evaluations")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"facts\":[]}"))
+                        .content("{\"ruleCode\":\"VALIDATION\",\"facts\":[]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode", is("INVALID_REQUEST")));
     }
@@ -209,7 +216,7 @@ class RuleApiIntegrationTest {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/v1/rules/{ruleCode}'].put").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/rules/{ruleCode}/evaluations'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/evaluations'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/rules'].get.parameters[*].name")
                         .value(containsInAnyOrder("page", "size")));
     }

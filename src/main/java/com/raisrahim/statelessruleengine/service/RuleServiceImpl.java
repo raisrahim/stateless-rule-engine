@@ -104,7 +104,8 @@ public class RuleServiceImpl implements RuleService {
 
     @Override
     @Transactional(readOnly = true)
-    public EvaluationResponse evaluate(String ruleCode, EvaluationRequest request) {
+    public EvaluationResponse evaluate(EvaluationRequest request) {
+        String ruleCode = request.ruleCode();
         log.debug("Starting evaluation for rule {}", ruleCode);
         RuleEntity rule = findRule(ruleCode);
         JsonNode facts = request.facts();

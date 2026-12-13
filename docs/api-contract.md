@@ -24,10 +24,10 @@ A high-level REST API design for a stateless boolean decision engine, separated 
 | **Management** | `GET` | `/api/v1/rules` | List all rules | `200` |
 | **Management** | `GET` | `/api/v1/rules/{ruleCode}` | Get a rule definition | `200`, `404` |
 | **Management** | `DELETE` | `/api/v1/rules/{ruleCode}` | Delete a rule | `204`, `404` |
-| **Evaluation** | `POST` | `/api/v1/rules/{ruleCode}/evaluations` | Evaluate facts against a rule | `200`, `400`, `404`, `422` |
+| **Evaluation** | `POST` | `/api/v1/evaluations` | Evaluate facts against a rule | `200`, `400`, `404`, `422` |
 
 > **Why `/evaluations` instead of `/evaluate`?**  
-> The response returns an `evaluationId`, which means an evaluation is a **resource**. Creating a resource via `POST` to a sub-resource collection is textbook REST. This also leaves room for future extensions such as `GET /api/v1/rules/{ruleCode}/evaluations` (list evaluation history) or `POST /api/v1/evaluations` (batch evaluation), without breaking the contract.
+> The response returns an `evaluationId`, which means an evaluation is a **resource**. Creating a resource via `POST` to `/api/v1/evaluations` is textbook REST. The `ruleCode` is included in the request payload because evaluation identifies the target rule explicitly.
 
 ---
 
@@ -236,11 +236,12 @@ A `DATE` or `DATETIME` value may be a directive object:
 * **Response:** `204 No Content`
 
 ### Evaluate Facts
-`POST /api/v1/rules/{ruleCode}/evaluations`
+`POST /api/v1/evaluations`
 
 * **Request** *(supports nested objects or dot-notation keys)*:
 ```json
 {
+  "ruleCode": "INTERNAL_PORTAL_ACCESS",
   "facts": {
     "user": {
       "isActive": true,

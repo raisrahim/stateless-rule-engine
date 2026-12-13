@@ -1,7 +1,5 @@
 package com.raisrahim.statelessruleengine.api;
 
-import com.raisrahim.statelessruleengine.api.dto.EvaluationRequest;
-import com.raisrahim.statelessruleengine.api.dto.EvaluationResponse;
 import com.raisrahim.statelessruleengine.api.dto.PaginationRequest;
 import com.raisrahim.statelessruleengine.api.dto.RuleListResponse;
 import com.raisrahim.statelessruleengine.api.dto.RuleRequest;
@@ -17,7 +15,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -57,11 +54,4 @@ public class RuleController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/{ruleCode}/evaluations")
-    @Operation(summary = "Evaluate facts against a rule")
-    public EvaluationResponse evaluate(
-            @PathVariable String ruleCode,
-            @Valid @RequestBody EvaluationRequest request) {
-        return ruleService.evaluate(ruleCode, request);
-    }
 }

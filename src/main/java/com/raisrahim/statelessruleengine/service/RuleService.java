@@ -16,5 +16,5 @@ public interface RuleService {
 
     void deleteRule(String ruleCode);
 
-    EvaluationResponse evaluate(String ruleCode, EvaluationRequest request);
+    EvaluationResponse evaluate(EvaluationRequest request);
 }
