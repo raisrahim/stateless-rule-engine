@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -79,6 +80,8 @@ class RuleApiIntegrationTest {
         mockMvc.perform(delete("/api/v1/rules/ACCESS")).andExpect(status().isNoContent());
         mockMvc.perform(get("/api/v1/rules/ACCESS"))
                 .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title", is("Not Found")))
+                .andExpect(jsonPath("$.status", is(404)))
                 .andExpect(jsonPath("$.errorCode", is("RULE_NOT_FOUND")));
     }
 
@@ -91,6 +94,8 @@ class RuleApiIntegrationTest {
                                  "operator":"STARTS_WITH","value":"yes"}}
                                 """))
                 .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.title", is("Unprocessable Entity")))
+                .andExpect(jsonPath("$.status", is(422)))
                 .andExpect(jsonPath("$.errorCode", is("RULE_VALIDATION_FAILED")));
 
         mockMvc.perform(put("/api/v1/rules/BAD_DATE")
@@ -188,14 +193,19 @@ class RuleApiIntegrationTest {
         mockMvc.perform(put("/api/v1/rules/INVALID_REQUEST")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\" \",\"expression\":{}}"))
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.errorCode", is("RULE_VALIDATION_FAILED")));
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.title", is("Bad Request")))
+                .andExpect(jsonPath("$.errorCode", is("BAD_REQUEST")));
 
         mockMvc.perform(post("/api/v1/evaluations")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"facts\":{}}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode", is("INVALID_REQUEST")));
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.title", is("Bad Request")))
+                .andExpect(jsonPath("$.errorCode", is("BAD_REQUEST")));
 
         mockMvc.perform(put("/api/v1/rules/VALIDATION")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -208,7 +218,9 @@ class RuleApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"ruleCode\":\"VALIDATION\",\"facts\":[]}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode", is("INVALID_REQUEST")));
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.title", is("Bad Request")))
+                .andExpect(jsonPath("$.errorCode", is("BAD_REQUEST")));
     }
 
     @Test
@@ -251,14 +263,20 @@ class RuleApiIntegrationTest {
     void rejectsInvalidPaginationParameters() throws Exception {
         mockMvc.perform(get("/api/v1/rules").param("page", "-1"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode", is("INVALID_REQUEST")));
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.title", is("Bad Request")))
+                .andExpect(jsonPath("$.errorCode", is("BAD_REQUEST")));
 
         mockMvc.perform(get("/api/v1/rules").param("size", "0"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode", is("INVALID_REQUEST")));
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.title", is("Bad Request")))
+                .andExpect(jsonPath("$.errorCode", is("BAD_REQUEST")));
 
         mockMvc.perform(get("/api/v1/rules").param("size", "2001"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode", is("INVALID_REQUEST")));
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.title", is("Bad Request")))
+                .andExpect(jsonPath("$.errorCode", is("BAD_REQUEST")));
     }
 }

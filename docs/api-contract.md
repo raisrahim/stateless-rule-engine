@@ -273,29 +273,54 @@ A `DATE` or `DATETIME` value may be a directive object:
 
 ## 5. Error Responses
 
+Errors use Spring MVC's RFC 9457 Problem Details response, with an `errorCode` extension. For framework-handled errors, `errorCode` is the corresponding `HttpStatus` enum name (for example, `BAD_REQUEST` or `INTERNAL_SERVER_ERROR`).
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "...",
+  "errorCode": "BAD_REQUEST"
+}
+```
+
+Application-specific errors raised by the rule engine retain their specific error codes:
+
 * **Invalid Rule Definition (`422 Unprocessable Entity`):**
 ```json
 {
-  "errorCode": "RULE_VALIDATION_FAILED",
-  "message": "Operator STARTS_WITH is not supported for field 'user.isActive' of type BOOLEAN"
+  "type": "about:blank",
+  "title": "Unprocessable Entity",
+  "status": 422,
+  "detail": "Operator STARTS_WITH is not supported for field 'user.isActive' of type BOOLEAN",
+  "errorCode": "RULE_VALIDATION_FAILED"
 }
 ```
 
 * **Invalid `DATETIME` literal (`422 Unprocessable Entity`):**
 ```json
 {
-  "errorCode": "INVALID_DATETIME_FORMAT",
-  "message": "Field 'user.certificateExpiresAt' expects a timezone-aware ISO 8601 datetime (e.g. '2026-12-20T00:00:00Z')"
+  "type": "about:blank",
+  "title": "Unprocessable Entity",
+  "status": 422,
+  "detail": "Field 'user.certificateExpiresAt' expects a timezone-aware ISO 8601 datetime (e.g. '2026-12-20T00:00:00Z')",
+  "errorCode": "INVALID_DATETIME_FORMAT"
 }
 ```
 
 * **Rule Not Found (`404 Not Found`):**
 ```json
 {
-  "errorCode": "RULE_NOT_FOUND",
-  "message": "Rule 'INTERNAL_PORTAL_ACCESS' does not exist"
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Rule 'INTERNAL_PORTAL_ACCESS' does not exist",
+  "errorCode": "RULE_NOT_FOUND"
 }
 ```
+
+All error responses use the standard Problem Details fields (`type`, `title`, `status`, `detail`, and optional `instance`), plus `errorCode`.
 
 ---
 
