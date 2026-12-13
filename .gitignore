@@ -1,4 +1,6 @@
 .gradle/
 build/
 target/
+bin/
+.vscode/
 .idea/
