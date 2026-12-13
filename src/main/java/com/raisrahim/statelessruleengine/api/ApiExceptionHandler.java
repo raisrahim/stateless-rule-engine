@@ -16,11 +16,13 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @Slf4j
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
+    private static final String PROP_ERROR_CODE = "errorCode";
+
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ProblemDetail> handleApiException(ApiException exception) {
         logClientError(exception.getStatus(), exception.getErrorCode(), exception);
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.getStatus(), exception.getMessage());
-        problem.setProperty("errorCode", exception.getErrorCode());
+        problem.setProperty(PROP_ERROR_CODE, exception.getErrorCode());
         return ResponseEntity.status(exception.getStatus()).body(problem);
     }
 
@@ -28,7 +30,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> createResponseEntity(
             Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         if (body instanceof ProblemDetail problem) {
-            problem.setProperty("errorCode", HttpStatus.valueOf(status.value()).name());
+            problem.setProperty(PROP_ERROR_CODE, HttpStatus.valueOf(status.value()).name());
         }
         return super.createResponseEntity(body, headers, status, request);
     }
