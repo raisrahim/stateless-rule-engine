@@ -1,8 +1,6 @@
 package com.raisrahim.statelessruleengine.service;
 
 import com.raisrahim.statelessruleengine.api.ApiException;
-import com.raisrahim.statelessruleengine.api.dto.EvaluationRequest;
-import com.raisrahim.statelessruleengine.api.dto.EvaluationResponse;
 import com.raisrahim.statelessruleengine.api.dto.PaginationRequest;
 import com.raisrahim.statelessruleengine.api.dto.RuleListResponse;
 import com.raisrahim.statelessruleengine.api.dto.RuleListResponse.PageMetadata;
@@ -12,12 +10,8 @@ import com.raisrahim.statelessruleengine.api.dto.RuleResponse;
 import com.raisrahim.statelessruleengine.model.MissingValuePolicy;
 import com.raisrahim.statelessruleengine.model.RuleEntity;
 import com.raisrahim.statelessruleengine.repository.RuleRepository;
-import java.time.DateTimeException;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -37,7 +31,6 @@ import tools.jackson.databind.json.JsonMapper;
 public class RuleServiceImpl implements RuleService {
     private final RuleRepository rules;
     private final RuleValidator validator;
-    private final RuleEvaluator evaluator;
     private final JsonMapper jsonMapper;
 
     @Override
@@ -100,47 +93,6 @@ public class RuleServiceImpl implements RuleService {
     public void deleteRule(String ruleCode) {
         rules.delete(findRule(ruleCode));
         log.info("Deleted rule {}", ruleCode);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public EvaluationResponse evaluate(EvaluationRequest request) {
-        String ruleCode = request.ruleCode();
-        log.debug("Starting evaluation for rule {}", ruleCode);
-        RuleEntity rule = findRule(ruleCode);
-        JsonNode facts = request.facts();
-        if (!facts.isObject()) {
-            throw new ApiException("INVALID_REQUEST", "The 'facts' property must be an object", HttpStatus.BAD_REQUEST);
-        }
-
-        Instant evaluatedAt;
-        ZoneOffset evaluationOffset;
-        String evaluatedAtValue = request.evaluatedAt();
-        if (evaluatedAtValue == null) {
-            evaluatedAt = Instant.now();
-            evaluationOffset = ZoneOffset.UTC;
-        } else {
-            try {
-                OffsetDateTime parsed = OffsetDateTime.parse(evaluatedAtValue);
-                evaluatedAt = parsed.toInstant();
-                evaluationOffset = parsed.getOffset();
-            } catch (DateTimeException exception) {
-                throw new ApiException(
-                        "INVALID_REQUEST",
-                        "'evaluatedAt' must be an ISO 8601 datetime with a timezone offset",
-                        HttpStatus.BAD_REQUEST);
-            }
-        }
-
-        boolean result = evaluator.evaluate(
-                validator.parseStoredExpression(readJson(rule.getExpressionJson())),
-                facts,
-                rule.getMissingValuePolicy(),
-                evaluatedAt,
-                evaluationOffset);
-        String evaluationId = "evl_" + UUID.randomUUID().toString().replace("-", "");
-        log.debug("Completed evaluation {} for rule {}", evaluationId, ruleCode);
-        return new EvaluationResponse(evaluationId, ruleCode, result, evaluatedAt);
     }
 
     private RuleEntity findRule(String ruleCode) {

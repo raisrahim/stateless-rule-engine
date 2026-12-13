@@ -2,7 +2,7 @@ package com.raisrahim.statelessruleengine.api;
 
 import com.raisrahim.statelessruleengine.api.dto.EvaluationRequest;
 import com.raisrahim.statelessruleengine.api.dto.EvaluationResponse;
-import com.raisrahim.statelessruleengine.service.RuleService;
+import com.raisrahim.statelessruleengine.service.EvaluationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -17,11 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Tag(name = "Evaluations", description = "Evaluate facts against stored rules")
 public class EvaluationController {
-    private final RuleService ruleService;
+    private final EvaluationService evaluationService;
 
     @PostMapping
     @Operation(summary = "Evaluate facts against a rule")
     public EvaluationResponse evaluate(@Valid @RequestBody EvaluationRequest request) {
-        return ruleService.evaluate(request);
+        return evaluationService.evaluate(request);
     }
 }

@@ -1,7 +1,5 @@
 package com.raisrahim.statelessruleengine.service;
 
-import com.raisrahim.statelessruleengine.api.dto.EvaluationRequest;
-import com.raisrahim.statelessruleengine.api.dto.EvaluationResponse;
 import com.raisrahim.statelessruleengine.api.dto.PaginationRequest;
 import com.raisrahim.statelessruleengine.api.dto.RuleListResponse;
 import com.raisrahim.statelessruleengine.api.dto.RuleRequest;
@@ -15,6 +13,4 @@ public interface RuleService {
     RuleResponse getRule(String ruleCode);
 
     void deleteRule(String ruleCode);
-
-    EvaluationResponse evaluate(EvaluationRequest request);
 }
