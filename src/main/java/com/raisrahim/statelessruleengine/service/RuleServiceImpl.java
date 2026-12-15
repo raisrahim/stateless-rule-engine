@@ -1,6 +1,6 @@
 package com.raisrahim.statelessruleengine.service;
 
-import com.raisrahim.statelessruleengine.api.ApiException;
+import com.raisrahim.statelessruleengine.exception.RuleNotFoundException;
 import com.raisrahim.statelessruleengine.api.dto.PaginationRequest;
 import com.raisrahim.statelessruleengine.api.dto.RuleListResponse;
 import com.raisrahim.statelessruleengine.api.dto.RuleListResponse.PageMetadata;
@@ -18,7 +18,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -96,8 +95,8 @@ public class RuleServiceImpl implements RuleService {
     }
 
     private RuleEntity findRule(String ruleCode) {
-        return rules.findById(ruleCode).orElseThrow(() -> new ApiException(
-                "RULE_NOT_FOUND", "Rule '" + ruleCode + "' does not exist", HttpStatus.NOT_FOUND));
+        return rules.findById(ruleCode)
+                .orElseThrow(() -> new RuleNotFoundException("Rule '" + ruleCode + "' does not exist"));
     }
 
     private RuleResponse toResponse(RuleEntity rule) {

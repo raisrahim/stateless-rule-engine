@@ -1,6 +1,7 @@
 package com.raisrahim.statelessruleengine.service;
 
-import com.raisrahim.statelessruleengine.api.ApiException;
+import com.raisrahim.statelessruleengine.exception.InvalidRequestException;
+import com.raisrahim.statelessruleengine.exception.RuleNotFoundException;
 import com.raisrahim.statelessruleengine.api.dto.EvaluationRequest;
 import com.raisrahim.statelessruleengine.api.dto.EvaluationResponse;
 import com.raisrahim.statelessruleengine.model.RuleEntity;
@@ -12,7 +13,6 @@ import java.time.ZoneOffset;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -36,7 +36,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         RuleEntity rule = findRule(ruleCode);
         JsonNode facts = request.facts();
         if (!facts.isObject()) {
-            throw new ApiException("INVALID_REQUEST", "The 'facts' property must be an object", HttpStatus.BAD_REQUEST);
+            throw new InvalidRequestException("The 'facts' property must be an object");
         }
 
         Instant evaluatedAt;
@@ -51,10 +51,7 @@ public class EvaluationServiceImpl implements EvaluationService {
                 evaluatedAt = parsed.toInstant();
                 evaluationOffset = parsed.getOffset();
             } catch (DateTimeException exception) {
-                throw new ApiException(
-                        "INVALID_REQUEST",
-                        "'evaluatedAt' must be an ISO 8601 datetime with a timezone offset",
-                        HttpStatus.BAD_REQUEST);
+                throw new InvalidRequestException("'evaluatedAt' must be an ISO 8601 datetime with a timezone offset");
             }
         }
 
@@ -70,8 +67,8 @@ public class EvaluationServiceImpl implements EvaluationService {
     }
 
     private RuleEntity findRule(String ruleCode) {
-        return rules.findById(ruleCode).orElseThrow(() -> new ApiException(
-                "RULE_NOT_FOUND", "Rule '" + ruleCode + "' does not exist", HttpStatus.NOT_FOUND));
+        return rules.findById(ruleCode)
+                .orElseThrow(() -> new RuleNotFoundException("Rule '" + ruleCode + "' does not exist"));
     }
 
     private JsonNode readJson(String value) {

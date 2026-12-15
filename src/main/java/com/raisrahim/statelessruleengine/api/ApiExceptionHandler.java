@@ -1,5 +1,6 @@
 package com.raisrahim.statelessruleengine.api;
 
+import com.raisrahim.statelessruleengine.exception.ApiException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.http.HttpHeaders;
@@ -36,6 +37,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private void logClientError(HttpStatus status, String errorCode, Exception exception) {
-        log.info("Handled client error: status={} errorCode={} causedBy={}", status.value(), errorCode, ExceptionUtils.getRootCauseMessage(exception));
+        log.info("Handled client error: status={} errorCode={} rootCauseMessage={}", status.value(), errorCode,
+                ExceptionUtils.getRootCauseMessage(exception));
     }
 }

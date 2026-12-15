@@ -1,7 +1,8 @@
 package com.raisrahim.statelessruleengine.service;
 
 import tools.jackson.databind.JsonNode;
-import com.raisrahim.statelessruleengine.api.ApiException;
+import com.raisrahim.statelessruleengine.exception.InvalidDateTimeFormatException;
+import com.raisrahim.statelessruleengine.exception.RuleValidationException;
 import com.raisrahim.statelessruleengine.model.ComparisonOperator;
 import com.raisrahim.statelessruleengine.model.ConditionNode;
 import com.raisrahim.statelessruleengine.model.DataType;
@@ -19,7 +20,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -136,11 +136,9 @@ public class RuleValidator {
         };
         if (!valid) {
             if (type == DataType.DATETIME) {
-                throw new ApiException(
-                        "INVALID_DATETIME_FORMAT",
+                throw new InvalidDateTimeFormatException(
                         "Field '" + field
-                                + "' expects a timezone-aware ISO 8601 datetime (e.g. '2026-12-20T00:00:00Z')",
-                        HttpStatus.UNPROCESSABLE_ENTITY);
+                                + "' expects a timezone-aware ISO 8601 datetime (e.g. '2026-12-20T00:00:00Z')");
             }
             throw validation("Value for field '" + field + "' must match dataType " + type);
         }
@@ -226,9 +224,9 @@ public class RuleValidator {
         }
     }
 
-    private ApiException validation(String message) {
+    private RuleValidationException validation(String message) {
         log.debug("Rule validation failed: {}", message);
-        return new ApiException("RULE_VALIDATION_FAILED", message, HttpStatus.UNPROCESSABLE_ENTITY);
+        return new RuleValidationException(message);
     }
 
     record DateOffset(Period period, Duration duration) {}
