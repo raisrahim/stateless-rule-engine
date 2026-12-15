@@ -126,19 +126,19 @@ public class RuleEvaluator {
 
     private Object convertScalar(JsonNode value, DataType type) {
         return switch (type) {
-            case STRING -> value.isTextual() ? value.asText() : InvalidValue.INSTANCE;
+            case STRING -> value.isString() ? value.asString() : InvalidValue.INSTANCE;
             case NUMBER -> value.isNumber() ? value.decimalValue().stripTrailingZeros() : InvalidValue.INSTANCE;
             case BOOLEAN -> value.isBoolean() ? value.booleanValue() : InvalidValue.INSTANCE;
-            case DATE -> value.isTextual() ? LocalDate.parse(value.asText()) : InvalidValue.INSTANCE;
+            case DATE -> value.isString() ? LocalDate.parse(value.stringValue()) : InvalidValue.INSTANCE;
             case DATETIME ->
-                value.isTextual() ? OffsetDateTime.parse(value.asText()).toInstant() : InvalidValue.INSTANCE;
+                value.isString() ? OffsetDateTime.parse(value.stringValue()).toInstant() : InvalidValue.INSTANCE;
         };
     }
 
     private Object resolveRelative(
             JsonNode directive, DataType type, Instant evaluatedAt, ZoneOffset evaluationOffset) {
-        String relativeTo = directive.path("relativeTo").asText();
-        String offsetText = directive.path("offset").asText("P0D");
+        String relativeTo = directive.path("relativeTo").asString();
+        String offsetText = directive.path("offset").asString("P0D");
         RuleValidator.DateOffset offset = RuleValidator.parseOffset(offsetText);
         if (type == DataType.DATE) {
             LocalDate base = evaluatedAt.atOffset(evaluationOffset).toLocalDate();
