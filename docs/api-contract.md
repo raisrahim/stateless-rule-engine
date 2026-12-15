@@ -89,7 +89,7 @@ A `DATE` or `DATETIME` value may be a directive object:
 * The condition `value` must match the declared `dataType`.
 * `DATETIME` literals must include a timezone offset (`400 Bad Request`).
 * Relative-time directives are only valid when `dataType` is `DATE` or `DATETIME`, and are not allowed inside `IN`.
-* `BETWEEN` requires a two-element array whose elements match `dataType`.
+* `BETWEEN` requires a two-element array whose elements match `dataType`. For literal values, the first value must be less than the second. Relative-time bounds are resolved at evaluation time and are not statically ordered.
 * If the same `field` appears more than once in a rule, all conditions referencing it must declare the same `dataType`.
 
 ---

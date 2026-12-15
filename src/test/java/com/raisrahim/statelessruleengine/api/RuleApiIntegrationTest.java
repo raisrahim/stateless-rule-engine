@@ -111,6 +111,20 @@ class RuleApiIntegrationTest {
     }
 
     @Test
+    void rejectsBetweenValuesWhenLowerBoundIsNotLessThanUpperBound() throws Exception {
+        mockMvc.perform(put("/api/v1/rules/INVALID_BETWEEN")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Invalid range","expression":{"field":"age","dataType":"NUMBER",
+                                 "operator":"BETWEEN","value":[25,18]}}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title", is("Bad Request")))
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.errorCode", is("RULE_VALIDATION_FAILED")));
+    }
+
+    @Test
     void failsOpenOnlyForMissingValuesAndNotForWrongRuntimeTypes() throws Exception {
         mockMvc.perform(put("/api/v1/rules/OPEN_POLICY")
                         .contentType(MediaType.APPLICATION_JSON)

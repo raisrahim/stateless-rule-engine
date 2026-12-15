@@ -126,9 +126,25 @@ public class RuleValidator {
                 }
                 validateScalar(field, type, item);
             }
+            if (operator == ComparisonOperator.BETWEEN
+                    && !value.get(0).isObject()
+                    && !value.get(1).isObject()
+                    && !isLessThan(type, value.get(0), value.get(1))) {
+                throw new RuleValidationException(
+                        "BETWEEN requires the first value to be less than the second for field '" + field + "'");
+            }
             return;
         }
         validateScalar(field, type, value);
+    }
+
+    private boolean isLessThan(DataType type, JsonNode first, JsonNode second) {
+        return switch (type) {
+            case NUMBER -> first.decimalValue().compareTo(second.decimalValue()) < 0;
+            case DATE -> LocalDate.parse(first.asString()).isBefore(LocalDate.parse(second.asString()));
+            case DATETIME -> OffsetDateTime.parse(first.asString()).isBefore(OffsetDateTime.parse(second.asString()));
+            default -> throw new IllegalStateException("BETWEEN is not supported for dataType " + type);
+        };
     }
 
     private void validateScalar(String field, DataType type, JsonNode value) {
