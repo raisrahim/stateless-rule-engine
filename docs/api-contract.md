@@ -57,7 +57,7 @@ A high-level REST API design for a stateless boolean decision engine, separated 
 ### Date/Time Semantics
 
 * `DATE` uses `YYYY-MM-DD` (no timezone).
-* `DATETIME` uses ISO 8601 **with an explicit timezone offset** (`Z` or `±HH:MM`). Missing offset → `422`.
+* `DATETIME` uses ISO 8601 **with an explicit timezone offset** (`Z` or `±HH:MM`). Missing offset → `400`.
 * Fractional seconds are allowed but compared at full precision.
 * `DATETIME` comparisons normalize both sides to UTC. `DATE` comparisons are on calendar date.
 * Values may be a literal string **or** a relative-time directive (see below).
@@ -87,7 +87,7 @@ A `DATE` or `DATETIME` value may be a directive object:
 
 * Every condition must use a valid `dataType` and a compatible `operator`.
 * The condition `value` must match the declared `dataType`.
-* `DATETIME` literals must include a timezone offset.
+* `DATETIME` literals must include a timezone offset (`400 Bad Request`).
 * Relative-time directives are only valid when `dataType` is `DATE` or `DATETIME`, and are not allowed inside `IN`.
 * `BETWEEN` requires a two-element array whose elements match `dataType`.
 * If the same `field` appears more than once in a rule, all conditions referencing it must declare the same `dataType`.
@@ -298,12 +298,12 @@ Application-specific errors raised by the rule engine retain their specific erro
 }
 ```
 
-* **Invalid `DATETIME` literal (`422 Unprocessable Entity`):**
+* **Invalid `DATETIME` literal (`400 Bad Request`):**
 ```json
 {
   "type": "about:blank",
-  "title": "Unprocessable Entity",
-  "status": 422,
+  "title": "Bad Request",
+  "status": 400,
   "detail": "Field 'user.certificateExpiresAt' expects a timezone-aware ISO 8601 datetime (e.g. '2026-12-20T00:00:00Z')",
   "errorCode": "INVALID_DATETIME_FORMAT"
 }
