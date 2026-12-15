@@ -93,9 +93,9 @@ class RuleApiIntegrationTest {
                                 {"name":"Bad","expression":{"field":"active","dataType":"BOOLEAN",
                                  "operator":"STARTS_WITH","value":"yes"}}
                                 """))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.title", is("Unprocessable Content")))
-                .andExpect(jsonPath("$.status", is(422)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title", is("Bad Request")))
+                .andExpect(jsonPath("$.status", is(400)))
                 .andExpect(jsonPath("$.errorCode", is("RULE_VALIDATION_FAILED")));
 
         mockMvc.perform(put("/api/v1/rules/BAD_DATE")

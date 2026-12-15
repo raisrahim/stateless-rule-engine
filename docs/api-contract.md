@@ -20,11 +20,11 @@ A high-level REST API design for a stateless boolean decision engine, separated 
 
 | Area | Method | Endpoint | Purpose | Status Codes |
 | :--- | :--- | :--- | :--- | :--- |
-| **Management** | `PUT` | `/api/v1/rules/{ruleCode}` | Create or overwrite a rule | `200`, `400`, `422` |
+| **Management** | `PUT` | `/api/v1/rules/{ruleCode}` | Create or overwrite a rule | `200`, `400` |
 | **Management** | `GET` | `/api/v1/rules` | List all rules | `200` |
 | **Management** | `GET` | `/api/v1/rules/{ruleCode}` | Get a rule definition | `200`, `404` |
 | **Management** | `DELETE` | `/api/v1/rules/{ruleCode}` | Delete a rule | `204`, `404` |
-| **Evaluation** | `POST` | `/api/v1/evaluations` | Evaluate facts against a rule | `200`, `400`, `404`, `422` |
+| **Evaluation** | `POST` | `/api/v1/evaluations` | Evaluate facts against a rule | `200`, `400`, `404` |
 
 > **Why `/evaluations` instead of `/evaluate`?**  
 > The response returns an `evaluationId`, which means an evaluation is a **resource**. Creating a resource via `POST` to `/api/v1/evaluations` is textbook REST. The `ruleCode` is included in the request payload because evaluation identifies the target rule explicitly.
@@ -73,7 +73,7 @@ A `DATE` or `DATETIME` value may be a directive object:
 * `NOW` — the evaluation instant (from `evaluatedAt`, or server time if omitted).
 * `TODAY` — 00:00:00 of the evaluation day, in the evaluation timezone.
 * `offset` — ISO 8601 duration (e.g., `P90D`, `-P90D`, `PT24H`, `P1M`). Defaults to `P0D`.
-* Not allowed inside `IN` arrays or for non-date `dataType`s → `422`.
+* Not allowed inside `IN` arrays or for non-date `dataType`s → `400`.
 
 **Examples:**
 
@@ -83,7 +83,7 @@ A `DATE` or `DATETIME` value may be a directive object:
 | Certificate valid for ≥ 7 more days | `"value": {"relativeTo": "NOW", "offset": "P7D"}`, `"operator": "LESS_THAN_OR_EQUAL"` (on `expiry`) |
 | Test completed today or later | `"value": {"relativeTo": "TODAY"}`, `"operator": "GREATER_THAN_OR_EQUAL"` |
 
-### Validation Rules (`422 Unprocessable Entity`)
+### Validation Rules (`400 Bad Request`)
 
 * Every condition must use a valid `dataType` and a compatible `operator`.
 * The condition `value` must match the declared `dataType`.
@@ -287,12 +287,12 @@ Errors use Spring MVC's RFC 9457 Problem Details response, with an `errorCode` e
 
 Application-specific errors raised by the rule engine retain their specific error codes:
 
-* **Invalid Rule Definition (`422 Unprocessable Entity`):**
+* **Invalid Rule Definition (`400 Bad Request`):**
 ```json
 {
   "type": "about:blank",
-  "title": "Unprocessable Entity",
-  "status": 422,
+  "title": "Bad Request",
+  "status": 400,
   "detail": "Operator STARTS_WITH is not supported for field 'user.isActive' of type BOOLEAN",
   "errorCode": "RULE_VALIDATION_FAILED"
 }
