@@ -104,7 +104,9 @@ class RuleApiIntegrationTest {
                                 {"name":"Bad date","expression":{"field":"expires","dataType":"DATETIME",
                                  "operator":"EQUALS","value":"2026-12-20T05:36:00"}}
                                 """))
-                .andExpect(status().isUnprocessableContent())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title", is("Bad Request")))
+                .andExpect(jsonPath("$.status", is(400)))
                 .andExpect(jsonPath("$.errorCode", is("INVALID_DATETIME_FORMAT")));
     }
 
