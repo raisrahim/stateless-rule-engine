@@ -25,20 +25,30 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j
 public class RuleValidator {
+
+    private static final String JSON_FIELD_LOGICAL_OPERATOR = "logicalOperator";
+    private static final String JSON_FIELD_CONDITIONS = "conditions";
+    private static final String JSON_FIELD_FIELD = "field";
+    private static final String JSON_FIELD_DATA_TYPE = "dataType";
+    private static final String JSON_FIELD_OPERATOR = "operator";
+    private static final String JSON_FIELD_VALUE = "value";
+    private static final String JSON_FIELD_RELATIVE_TO = "relativeTo";
+    private static final String JSON_FIELD_OFFSET = "offset";
+
     public MissingValuePolicy validatePolicy(MissingValuePolicy policy) {
-    if (policy == null) {
-        log.debug("Missing value policy omitted; defaulting to FAIL_CLOSED");
-        return MissingValuePolicy.FAIL_CLOSED;
-    }
-    return policy;
+        if (policy == null) {
+            log.debug("Missing value policy omitted; defaulting to FAIL_CLOSED");
+            return MissingValuePolicy.FAIL_CLOSED;
+        }
+        return policy;
     }
 
     public void validateDefinition(String name, JsonNode expression) {
         if (name == null || name.isBlank()) {
-            throw validation("Rule name is required and must not be blank");
+            throw new RuleValidationException("Rule name is required and must not be blank");
         }
         if (expression == null || !expression.isObject()) {
-            throw validation("Rule expression must be an object");
+            throw new RuleValidationException("Rule expression must be an object");
         }
         Map<String, DataType> fieldTypes = new HashMap<>();
         parseNode(expression, fieldTypes);
@@ -51,22 +61,22 @@ public class RuleValidator {
 
     private RuleNode parseNode(JsonNode node, Map<String, DataType> fieldTypes) {
         if (!node.isObject()) {
-            throw validation("Every expression node must be an object");
+            throw new RuleValidationException("Every expression node must be an object");
         }
-        JsonNode logicalNode = node.get("logicalOperator");
+        JsonNode logicalNode = node.get(JSON_FIELD_LOGICAL_OPERATOR);
         if (logicalNode != null) {
-            if (!logicalNode.isTextual()) {
-                throw validation("logicalOperator must be AND or OR");
+            if (!logicalNode.isString()) {
+                throw new RuleValidationException(JSON_FIELD_LOGICAL_OPERATOR + " must be AND or OR");
             }
             LogicalOperator logicalOperator;
             try {
-                logicalOperator = LogicalOperator.valueOf(logicalNode.asText());
+                logicalOperator = LogicalOperator.valueOf(logicalNode.asString());
             } catch (IllegalArgumentException exception) {
-                throw validation("logicalOperator must be AND or OR");
+                throw new RuleValidationException(JSON_FIELD_LOGICAL_OPERATOR + " must be AND or OR");
             }
-            JsonNode children = node.get("conditions");
+            JsonNode children = node.get(JSON_FIELD_CONDITIONS);
             if (children == null || !children.isArray() || children.isEmpty()) {
-                throw validation("Logical groups must contain at least one condition");
+                throw new RuleValidationException("Logical groups must contain at least one condition");
             }
             List<RuleNode> parsedChildren = new ArrayList<>();
             for (JsonNode child : children) {
@@ -75,25 +85,26 @@ public class RuleValidator {
             return new GroupNode(logicalOperator, List.copyOf(parsedChildren));
         }
 
-        JsonNode fieldNode = node.get("field");
-        if (fieldNode == null || !fieldNode.isTextual() || fieldNode.asText().isBlank()) {
-            throw validation("Condition field is required and must not be blank");
+        JsonNode fieldNode = node.get(JSON_FIELD_FIELD);
+        if (fieldNode == null || !fieldNode.isString() || fieldNode.asString().isBlank()) {
+            throw new RuleValidationException("Condition field is required and must not be blank");
         }
-        String field = fieldNode.asText();
-        DataType dataType = enumValue(node.get("dataType"), DataType.class, "dataType");
-        ComparisonOperator operator =
-                enumValue(node.get("operator"), ComparisonOperator.class, "operator");
+        String field = fieldNode.asString();
+        DataType dataType = enumValue(node.get(JSON_FIELD_DATA_TYPE), DataType.class, JSON_FIELD_DATA_TYPE);
+        ComparisonOperator operator = enumValue(node.get(JSON_FIELD_OPERATOR), ComparisonOperator.class,
+                JSON_FIELD_OPERATOR);
         if (!isCompatible(dataType, operator)) {
-            throw validation("Operator " + operator + " is not supported for field '" + field + "' of type " + dataType);
+            throw new RuleValidationException(
+                    "Operator " + operator + " is not supported for field '" + field + "' of type " + dataType);
         }
         DataType previousType = fieldTypes.putIfAbsent(field, dataType);
         if (previousType != null && previousType != dataType) {
-            throw validation("Field '" + field + "' must use the same dataType throughout the rule");
+            throw new RuleValidationException("Field '" + field + "' must use the same dataType throughout the rule");
         }
 
-        JsonNode value = node.get("value");
+        JsonNode value = node.get(JSON_FIELD_VALUE);
         if (value == null) {
-            throw validation("Condition value is required for field '" + field + "'");
+            throw new RuleValidationException("Condition value is required for field '" + field + "'");
         }
         validateValue(field, dataType, operator, value);
         return new ConditionNode(field, dataType, operator, value.deepCopy());
@@ -102,14 +113,16 @@ public class RuleValidator {
     private void validateValue(String field, DataType type, ComparisonOperator operator, JsonNode value) {
         if (operator == ComparisonOperator.IN || operator == ComparisonOperator.BETWEEN) {
             if (!value.isArray() || value.isEmpty()) {
-                throw validation("Operator " + operator + " requires a non-empty array for field '" + field + "'");
+                throw new RuleValidationException(
+                        "Operator " + operator + " requires a non-empty array for field '" + field + "'");
             }
             if (operator == ComparisonOperator.BETWEEN && value.size() != 2) {
-                throw validation("BETWEEN requires exactly two values for field '" + field + "'");
+                throw new RuleValidationException("BETWEEN requires exactly two values for field '" + field + "'");
             }
             for (JsonNode item : value) {
                 if (operator == ComparisonOperator.IN && item.isObject()) {
-                    throw validation("Relative-time values are not allowed inside IN for field '" + field + "'");
+                    throw new RuleValidationException(
+                            "Relative-time values are not allowed inside IN for field '" + field + "'");
                 }
                 validateScalar(field, type, item);
             }
@@ -121,14 +134,15 @@ public class RuleValidator {
     private void validateScalar(String field, DataType type, JsonNode value) {
         if (value.isObject()) {
             if (type != DataType.DATE && type != DataType.DATETIME) {
-                throw validation("Relative-time values are only supported for DATE and DATETIME fields");
+                throw new RuleValidationException(
+                        "Relative-time values are only supported for DATE and DATETIME fields");
             }
             validateRelativeValue(field, value);
             return;
         }
 
         boolean valid = switch (type) {
-            case STRING -> value.isTextual();
+            case STRING -> value.isString();
             case NUMBER -> value.isNumber();
             case BOOLEAN -> value.isBoolean();
             case DATE -> isDate(value);
@@ -140,26 +154,29 @@ public class RuleValidator {
                         "Field '" + field
                                 + "' expects a timezone-aware ISO 8601 datetime (e.g. '2026-12-20T00:00:00Z')");
             }
-            throw validation("Value for field '" + field + "' must match dataType " + type);
+            throw new RuleValidationException("Value for field '" + field + "' must match dataType " + type);
         }
     }
 
     private void validateRelativeValue(String field, JsonNode value) {
-        JsonNode relativeTo = value.get("relativeTo");
+        JsonNode relativeTo = value.get(JSON_FIELD_RELATIVE_TO);
         if (relativeTo == null
-                || !relativeTo.isTextual()
-                || !(relativeTo.asText().equals("NOW") || relativeTo.asText().equals("TODAY"))) {
-            throw validation("Field '" + field + "' relativeTo must be NOW or TODAY");
+                || !relativeTo.isString()
+                || !(relativeTo.asString().equals("NOW") || relativeTo.asString().equals("TODAY"))) {
+            throw new RuleValidationException(
+                    "Field '" + field + "' " + JSON_FIELD_RELATIVE_TO + " must be NOW or TODAY");
         }
-        JsonNode offset = value.get("offset");
+        JsonNode offset = value.get(JSON_FIELD_OFFSET);
         if (offset != null && !offset.isNull()) {
-            if (!offset.isTextual()) {
-                throw validation("Field '" + field + "' offset must be an ISO 8601 duration");
+            if (!offset.isString()) {
+                throw new RuleValidationException(
+                        "Field '" + field + "' " + JSON_FIELD_OFFSET + " must be an ISO 8601 duration");
             }
             try {
-                parseOffset(offset.asText());
+                parseOffset(offset.asString());
             } catch (DateTimeException | ArithmeticException exception) {
-                throw validation("Field '" + field + "' offset must be an ISO 8601 duration");
+                throw new RuleValidationException(
+                        "Field '" + field + "' " + JSON_FIELD_OFFSET + " must be an ISO 8601 duration");
             }
         }
     }
@@ -190,11 +207,11 @@ public class RuleValidator {
     }
 
     private boolean isDate(JsonNode value) {
-        if (!value.isTextual()) {
+        if (!value.isString()) {
             return false;
         }
         try {
-            LocalDate.parse(value.asText());
+            LocalDate.parse(value.asString());
             return true;
         } catch (DateTimeException exception) {
             return false;
@@ -202,11 +219,11 @@ public class RuleValidator {
     }
 
     private boolean isDateTime(JsonNode value) {
-        if (!value.isTextual()) {
+        if (!value.isString()) {
             return false;
         }
         try {
-            OffsetDateTime.parse(value.asText());
+            OffsetDateTime.parse(value.asString());
             return true;
         } catch (DateTimeException exception) {
             return false;
@@ -214,20 +231,16 @@ public class RuleValidator {
     }
 
     private <T extends Enum<T>> T enumValue(JsonNode value, Class<T> enumType, String property) {
-        if (value == null || !value.isTextual()) {
-            throw validation("Condition " + property + " is required and must be valid");
+        if (value == null || !value.isString()) {
+            throw new RuleValidationException("Condition " + property + " is required and must be valid");
         }
         try {
-            return Enum.valueOf(enumType, value.asText());
+            return Enum.valueOf(enumType, value.asString());
         } catch (IllegalArgumentException exception) {
-            throw validation("Condition " + property + " is not supported");
+            throw new RuleValidationException("Condition " + property + " is not supported");
         }
     }
 
-    private RuleValidationException validation(String message) {
-        log.debug("Rule validation failed: {}", message);
-        return new RuleValidationException(message);
+    record DateOffset(Period period, Duration duration) {
     }
-
-    record DateOffset(Period period, Duration duration) {}
 }
