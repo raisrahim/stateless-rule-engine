@@ -93,8 +93,8 @@ class RuleApiIntegrationTest {
                                 {"name":"Bad","expression":{"field":"active","dataType":"BOOLEAN",
                                  "operator":"STARTS_WITH","value":"yes"}}
                                 """))
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.title", is("Unprocessable Entity")))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.title", is("Unprocessable Content")))
                 .andExpect(jsonPath("$.status", is(422)))
                 .andExpect(jsonPath("$.errorCode", is("RULE_VALIDATION_FAILED")));
 
@@ -104,7 +104,7 @@ class RuleApiIntegrationTest {
                                 {"name":"Bad date","expression":{"field":"expires","dataType":"DATETIME",
                                  "operator":"EQUALS","value":"2026-12-20T05:36:00"}}
                                 """))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.errorCode", is("INVALID_DATETIME_FORMAT")));
     }
 
