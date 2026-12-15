@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/rules")
 @RequiredArgsConstructor
-@Tag(name = "Rules", description = "Create, retrieve, update, delete, and evaluate rules")
+@Tag(name = "Rules", description = "Create, retrieve, update, and delete rules")
 public class RuleController {
     private final RuleService ruleService;
 
